@@ -1,4 +1,6 @@
 // Génère le guide d'utilisation PDF de Studio Label.
+// La sortie va dans le dossier build du projet : jamais dans le dossier de
+// livraison client, dont les PDF sont geres par le studio.
 // Usage : node tools/generate-guide.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,7 +10,7 @@ import { globSync } from 'node:fs';
 const require = createRequire(import.meta.url);
 const { jsPDF } = require('jspdf');
 
-const OUT = 'C:/Users/tynos/OneDrive/Bureau/Studio_Label/Guide-d-utilisation-Studio-Label.pdf';
+const OUT = 'K:/DEV/Studio_Label/build/Guide-d-utilisation-Studio-Label.pdf';
 
 // Logo (PNG du logo principal Studio R Design)
 function findLogo() {
