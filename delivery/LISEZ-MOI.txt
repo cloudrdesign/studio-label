@@ -1,0 +1,20 @@
+STUDIO LABEL — INSTALLATION macOS
+================================
+
+1. Ouvrez « Studio Label_1.0.0_aarch64.dmg ».
+2. Glissez « Studio Label » dans le dossier « Applications ».
+3. Double-cliquez sur « Studio Label » dans le dossier Applications.
+
+C'est tout. Ensuite, ouvrez Studio Label normalement : depuis Applications,
+depuis le Dock, ou avec Cmd + Espace.
+
+Si macOS refuse le premier lancement :
+Systeme > Confidentialite & securite > « Ouvrir quand meme ».
+
+(Pour eviter meme cette manipulation : transmettez le fichier par AirDrop
+ou cle USB plutot que par telechargement navigateur.)
+
+
+Windows
+-------
+Double-cliquez sur « Studio Label_1.0.0_x64-setup.exe » puis « Installer ».

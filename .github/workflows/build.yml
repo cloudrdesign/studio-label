@@ -80,22 +80,22 @@ jobs:
           codesign --force --deep --sign - "$BUNDLE"
           echo "Installeur macOS construit."
 
-      # Image disque avec le lien standard vers le dossier Applications
+      # Image disque minimal : l'application et le lien Applications.
+      # L'installeur graphique reste dans le depot mais n'est pas dans le DMG,
+      # pour ne pas surcharger la procedure client.
       - name: Create the DMG with the signed app
         if: runner.os == 'macOS'
         run: |
           set -e
           APP="src-tauri/target/release/bundle/macos/Studio Label.app"
-          INSTALLER="src-tauri/target/release/bundle/macos/Installer Studio Label.app"
           DMG="src-tauri/target/release/bundle/dmg/Studio Label_1.0.0_aarch64.dmg"
           STAGE="$(mktemp -d)"
           cp -R "$APP" "$STAGE/"
-          cp -R "$INSTALLER" "$STAGE/"
           ln -s /Applications "$STAGE/Applications"
           rm -f "$DMG"
           hdiutil create -volname "Studio Label" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
           rm -rf "$STAGE"
-          echo "DMG recree avec le lien Applications."
+          echo "DMG minimal recree."
 
       - name: Upload Windows artifact
         if: runner.os == 'Windows'
