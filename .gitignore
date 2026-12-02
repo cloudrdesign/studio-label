@@ -2,3 +2,4 @@
 src-tauri/target
 .DS_Store
 dist-artifacts
+installer/target

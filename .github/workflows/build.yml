@@ -43,15 +43,55 @@ jobs:
           codesign --verify --deep --strict "$APP" || true
           echo "Signature ad-hoc appliquee."
 
+      # Installeur macOS : copie l'application dans /Applications et leve la
+      # quarantaine, pour que le client ouvre ensuite "Studio Label" directement.
+      - name: Build the macOS installer
+        if: runner.os == 'macOS'
+        run: |
+          set -e
+          cargo build --release --manifest-path installer/Cargo.toml
+          APP="src-tauri/target/release/bundle/macos/Studio Label.app"
+          BUNDLE="src-tauri/target/release/bundle/macos/Installer Studio Label.app"
+          rm -rf "$BUNDLE"
+          mkdir -p "$BUNDLE/Contents/MacOS" "$BUNDLE/Contents/Resources"
+          cp "installer/target/release/Studio Label Installer" "$BUNDLE/Contents/MacOS/Studio Label Installer"
+          chmod +x "$BUNDLE/Contents/MacOS/Studio Label Installer"
+          cp -R "$APP" "$BUNDLE/Contents/Resources/Studio Label.app"
+          cp src-tauri/icons/icon.icns "$BUNDLE/Contents/Resources/icon.icns"
+          cat > "$BUNDLE/Contents/Info.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key><string>Installer Studio Label</string>
+            <key>CFBundleDisplayName</key><string>Installer Studio Label</string>
+            <key>CFBundleIdentifier</key><string>fr.studiordesign.studio-label.installer</string>
+            <key>CFBundleVersion</key><string>1.0.0</string>
+            <key>CFBundleShortVersionString</key><string>1.0.0</string>
+            <key>CFBundleExecutable</key><string>Studio Label Installer</string>
+            <key>CFBundleIconFile</key><string>icon.icns</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>LSMinimumSystemVersion</key><string>11.0</string>
+            <key>LSUIElement</key><true/>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict>
+          </plist>
+          PLIST
+          codesign --force --sign - "$BUNDLE/Contents/MacOS/Studio Label Installer"
+          codesign --force --deep --sign - "$BUNDLE"
+          echo "Installeur macOS construit."
+
       # Image disque avec le lien standard vers le dossier Applications
       - name: Create the DMG with the signed app
         if: runner.os == 'macOS'
         run: |
           set -e
           APP="src-tauri/target/release/bundle/macos/Studio Label.app"
+          INSTALLER="src-tauri/target/release/bundle/macos/Installer Studio Label.app"
           DMG="src-tauri/target/release/bundle/dmg/Studio Label_1.0.0_aarch64.dmg"
           STAGE="$(mktemp -d)"
           cp -R "$APP" "$STAGE/"
+          cp -R "$INSTALLER" "$STAGE/"
           ln -s /Applications "$STAGE/Applications"
           rm -f "$DMG"
           hdiutil create -volname "Studio Label" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
