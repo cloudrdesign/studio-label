@@ -1,0 +1,47 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Studio Label",
+  "version": "1.0.0",
+  "identifier": "fr.studiordesign.studio-label",
+  "build": {
+    "frontendDist": "../frontend"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Studio Label",
+        "width": 1280,
+        "height": 900,
+        "minWidth": 900,
+        "minHeight": 600,
+        "center": true,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "app", "dmg"],
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.icns",
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png"
+    ],
+    "copyright": "© 2026 Studio R Design — Tous droits réservés",
+    "publisher": "Studio R Design",
+    "shortDescription": "Éditeur d'étiquettes A4 multi-formats",
+    "longDescription": "Studio Label crée, sauvegarde, exporte et imprime des planches d'étiquettes A4 dans cinq formats, avec support des caractères japonais.",
+    "homepage": "https://www.studiordesign.fr",
+    "macOS": {
+      "minimumSystemVersion": "11.0",
+      "hardenedRuntime": false
+    }
+  }
+}

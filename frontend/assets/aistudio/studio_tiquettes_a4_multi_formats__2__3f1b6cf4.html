@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Studio Étiquettes A4 Multi-Formats — Impression Sans Marges</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts : Polices avec support complet Japonais (Kanji/Kana) Regular 400 & Bold 700 + Inter UI -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;700&family=Noto+Serif+JP:wght@400;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       VARIABLES & CALIBRAGE PHYSIQUE EXACT (A4 210x297mm / Formats dynamiques)
+       ========================================================================== */
+    :root {
+      --page-width: 210mm;
+      --page-height: 297mm;
+      --label-width: 50mm;
+      --label-height: 20mm;
+      --grid-cols: 4;
+      --grid-rows: 14;
+      --pad-top-bottom: 8.5mm;
+      --pad-left-right: 5mm;
+      --zoom-scale: 1;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0E0E0E;
+      color: #F3F4F6;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* ==========================================================================
+       FEUILLE A4 À L'ÉCRAN
+       ========================================================================== */
+    .workspace-viewport {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 2rem 1rem 5rem 1rem;
+      min-height: calc(100vh - 122px);
+      overflow: auto;
+    }
+
+    .zoom-wrapper {
+      transform: scale(var(--zoom-scale));
+      transform-origin: top center;
+      transition: transform 0.15s ease-out;
+      margin-bottom: calc((var(--zoom-scale) - 1) * 297mm);
+    }
+
+    .a4-sheet {
+      width: var(--page-width);
+      height: var(--page-height);
+      background-color: #FFFFFF;
+      color: #111827;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      /* Centrage exact de la grille sur la feuille A4 (210mm x 297mm) */
+      padding: var(--pad-top-bottom) var(--pad-left-right);
+      display: grid;
+      grid-template-columns: repeat(var(--grid-cols), var(--label-width));
+      grid-template-rows: repeat(var(--grid-rows), var(--label-height));
+      gap: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* ==========================================================================
+       CELLULES D'ÉTIQUETTES (DIMENSIONS DYNAMIQUES SELON TEMPLATE)
+       ========================================================================== */
+    .label-cell {
+      width: var(--label-width);
+      height: var(--label-height);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow: hidden;
+      background-color: #FFFFFF;
+      transition: background-color 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    /* Modes de traits de coupe */
+    .a4-sheet.cutlines-dashed .label-cell {
+      border: 0.2mm dashed #bbbbbb;
+    }
+    .a4-sheet.cutlines-solid .label-cell {
+      border: 0.2mm solid #bbbbbb;
+    }
+    .a4-sheet.cutlines-none .label-cell {
+      border: 0.2mm dotted rgba(156, 163, 175, 0.35);
+    }
+
+    /* État actif / survol à l'écran */
+    .label-cell:hover {
+      background-color: #F8FAFC;
+    }
+
+    .label-cell.is-active {
+      box-shadow: inset 0 0 0 1.5px #3B82F6;
+      background-color: #EFF6FF44;
+      z-index: 5;
+    }
+
+    /* Badge discret indiquant le numéro d'étiquette (masqué à l'impression) */
+    .label-index {
+      position: absolute;
+      top: 1px;
+      right: 2px;
+      font-family: 'Inter', sans-serif;
+      font-size: 5.5pt;
+      line-height: 1;
+      color: #9CA3AF;
+      pointer-events: none;
+      user-select: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .label-cell:hover .label-index,
+    .label-cell.is-active .label-index {
+      opacity: 1;
+    }
+
+    /* Zone éditable interne */
+    .label-editor {
+      width: 100%;
+      max-height: 100%;
+      outline: none;
+      word-break: break-word;
+      overflow-wrap: break-word;
+      white-space: pre-wrap;
+      line-height: 1.2;
+      color: #000000;
+      cursor: text;
+      font-synthesis-weight: auto;
+    }
+
+    /* Placeholder discret sur la première étiquette si totalement vide */
+    .label-cell[data-index="1"] .label-editor:empty::before {
+      content: "Cliquez / Collez (日本語 / Texte)...";
+      color: #9CA3AF;
+      font-weight: 400;
+      font-style: italic;
+      pointer-events: none;
+    }
+
+    /* ==========================================================================
+       RÈGLES D'IMPRESSION & EXPORT PDF SANS MARGES (@media print)
+       ========================================================================== */
+    @page {
+      size: 210mm 297mm;
+      margin: 0 !important;
+    }
+
+    @media print {
+      html, body {
+        width: 210mm !important;
+        height: 297mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        overflow: hidden !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .workspace-viewport {
+        display: block !important;
+        width: 210mm !important;
+        height: 297mm !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+      }
+
+      .zoom-wrapper {
+        transform: none !important;
+        width: 210mm !important;
+        height: 297mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .a4-sheet {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 210mm !important;
+        height: 297mm !important;
+        margin: 0 !important;
+        padding: var(--pad-top-bottom) var(--pad-left-right) !important;
+        border: none !important;
+        box-shadow: none !important;
+        page-break-after: avoid !important;
+        break-after: avoid !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+
+      .label-cell {
+        box-sizing: border-box !important;
+        background-color: transparent !important;
+        box-shadow: none !important;
+      }
+
+      .a4-sheet.cutlines-dashed .label-cell {
+        border: 0.2mm dashed #bbbbbb !important;
+      }
+
+      .a4-sheet.cutlines-solid .label-cell {
+        border: 0.2mm solid #bbbbbb !important;
+      }
+
+      .a4-sheet.cutlines-none .label-cell {
+        border: none !important;
+      }
+
+      .label-editor {
+        caret-color: transparent !important;
+      }
+
+      .label-index,
+      .label-editor:empty::before {
+        display: none !important;
+        content: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-500 selection:text-white">
+
+  <!-- ========================================================================
+       BARRE D'OUTILS SUPÉRIEURE (MASQUÉE À L'IMPRESSION)
+       ======================================================================== -->
+  <header class="no-print sticky top-0 z-40 bg-[#16181D] border-b border-gray-800 shadow-lg">
+    <!-- Ligne 1 : Sélecteur de Template, Métadonnées de grille & Actions globales -->
+    <div class="max-w-[1540px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 border-b border-gray-800/80">
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-xs shadow-inner">
+            A4
+          </div>
+          <div>
+            <h1 class="text-sm font-semibold text-white leading-tight">
+              Studio Étiquettes A4
+            </h1>
+            <p class="text-[11px] text-gray-400">
+              210 × 297 mm • Sans marges
+            </p>
+          </div>
+        </div>
+
+        <!-- Sélecteur des 5 Templates -->
+        <div class="flex items-center gap-2 bg-[#0E0E0E] border border-gray-700 rounded-xl px-2.5 py-1.5">
+          <label for="select-template" class="text-xs font-medium text-gray-400">Format :</label>
+          <select id="select-template"
+            class="bg-transparent text-white text-xs font-semibold focus:outline-none cursor-pointer pr-1">
+            <option value="50x20" class="bg-[#16181D]">1. 50 × 20 mm (5 × 2 cm) — 56 étiquettes</option>
+            <option value="40x20" class="bg-[#16181D]">2. 40 × 20 mm (4 × 2 cm) — 70 étiquettes</option>
+            <option value="35x20" class="bg-[#16181D]">3. 35 × 20 mm (3,5 × 2 cm) — 84 étiquettes</option>
+            <option value="30x15" class="bg-[#16181D]">4. 30 × 15 mm (3 × 1,5 cm) — 133 étiquettes</option>
+            <option value="23x10" class="bg-[#16181D]">5. 23 × 10 mm (2,3 × 1 cm) — 261 étiquettes</option>
+          </select>
+        </div>
+
+        <!-- Affichage en temps réel des cotes exactes -->
+        <div id="template-specs-badge" class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-blue-950/30 border border-blue-800/40 text-[11px] text-blue-200">
+          <span id="spec-grid">4 col × 14 lig</span>
+          <span class="text-blue-500">•</span>
+          <span id="spec-total" class="font-semibold text-white">56 étiquettes</span>
+          <span class="text-blue-500">•</span>
+          <span id="spec-dimensions">Grille : 200 × 280 mm</span>
+        </div>
+      </div>
+
+      <!-- Actions de lot & Fichier -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-duplicate-first" type="button"
+          title="Copier le contenu et le style de l'étiquette #1 sur toute la planche"
+          class="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-medium border border-gray-700 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          <span id="btn-duplicate-label">Dupliquer #1 sur les 56</span>
+        </button>
+
+        <button id="btn-apply-style-all" type="button"
+          title="Appliquer la police, taille, interligne, alignement et marge de l'étiquette active à toutes les étiquettes sans modifier leur texte"
+          class="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-medium border border-gray-700 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+          </svg>
+          Style → Toutes
+        </button>
+
+        <div class="h-5 w-px bg-gray-800 mx-0.5 hidden sm:block"></div>
+
+        <!-- Sauvegarde / Chargement JSON -->
+        <button id="btn-export-json" type="button"
+          title="Télécharger un fichier de sauvegarde (.json) pour ce format"
+          class="px-2.5 py-1.5 rounded-lg bg-gray-800/80 hover:bg-gray-700 text-gray-300 text-xs border border-gray-700/80 transition">
+          Sauvegarder
+        </button>
+        <label for="input-import-json"
+          title="Charger un fichier de sauvegarde (.json)"
+          class="px-2.5 py-1.5 rounded-lg bg-gray-800/80 hover:bg-gray-700 text-gray-300 text-xs border border-gray-700/80 transition cursor-pointer">
+          Charger
+          <input id="input-import-json" type="file" accept=".json" class="hidden" />
+        </label>
+
+        <button id="btn-clear-all" type="button"
+          title="Effacer le texte de toutes les étiquettes de ce template"
+          class="px-2.5 py-1.5 rounded-lg bg-red-950/50 hover:bg-red-900/60 text-red-300 text-xs border border-red-900/60 transition">
+          Effacer
+        </button>
+
+        <div class="h-5 w-px bg-gray-800 mx-0.5 hidden sm:block"></div>
+
+        <!-- Aide & Bouton Imprimer / PDF -->
+        <button id="btn-print-guide" type="button"
+          title="Afficher les réglages recommandés pour l'impression A4 sans marges"
+          class="px-2.5 py-1.5 rounded-lg bg-gray-800/80 hover:bg-gray-700 text-gray-300 text-xs border border-gray-700/80 transition">
+          Aide PDF
+        </button>
+
+        <button id="btn-print" type="button"
+          title="Imprimer ou enregistrer en PDF (Marges : Aucune, Échelle : 100 %)"
+          class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-md shadow-blue-600/20 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          Imprimer / PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- Bandeau discret de rappel des réglages d'impression sans marges -->
+    <div class="bg-[#0F172A]/80 border-b border-blue-900/40 px-4 py-1 text-[11px] text-blue-200/90 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+      <span><strong class="text-white">Impression / PDF calibré :</strong> Destination = <span class="text-blue-300 font-medium">Imprimante ou Enregistrer en PDF</span></span>
+      <span class="hidden sm:inline text-blue-600">•</span>
+      <span>Format = <span class="text-blue-300 font-medium">A4 (210 × 297 mm)</span></span>
+      <span class="hidden sm:inline text-blue-600">•</span>
+      <span>Marges = <span class="text-emerald-300 font-semibold">Aucune</span></span>
+      <span class="hidden sm:inline text-blue-600">•</span>
+      <span>Échelle = <span class="text-emerald-300 font-semibold">100 %</span></span>
+    </div>
+
+    <!-- Ligne 2 : Barre de mise en forme typographique & grille -->
+    <div class="max-w-[1540px] mx-auto px-4 py-2 bg-[#121318] flex flex-wrap items-center gap-2 text-xs">
+      <!-- Indicateur étiquette sélectionnée -->
+      <div class="px-2.5 py-1 rounded bg-gray-800/90 border border-gray-700 text-gray-300 font-medium min-w-[88px] text-center">
+        Case <span id="active-label-badge" class="text-blue-400 font-bold">#1</span>
+      </div>
+
+      <!-- Sélecteur de Police -->
+      <div class="flex items-center gap-1.5">
+        <select id="select-font"
+          title="Police de caractères (support complet Japonais Regular & Bold)"
+          class="bg-gray-800 border border-gray-700 text-gray-100 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-blue-500">
+          <option value="'Noto Sans JP', sans-serif">Noto Sans JP (Sans-serif)</option>
+          <option value="'Noto Serif JP', serif">Noto Serif JP (Serif)</option>
+          <option value="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Hiragino Sans', 'Yu Gothic', sans-serif">Système / Sans-serif</option>
+        </select>
+      </div>
+
+      <!-- Taille de police (en pt) -->
+      <div class="flex items-center gap-1 bg-gray-800 border border-gray-700 rounded-lg px-2 py-1" title="Taille du texte (en points)">
+        <span class="text-gray-400">Taille :</span>
+        <input id="input-font-size" type="number" min="4" max="20" step="0.5" value="9"
+          class="w-11 bg-transparent text-white font-semibold text-center focus:outline-none" />
+        <span class="text-gray-400">pt</span>
+      </div>
+
+      <!-- Interligne (line-height) -->
+      <div class="flex items-center gap-1 bg-gray-800 border border-gray-700 rounded-lg px-2 py-1" title="Interligne">
+        <span class="text-gray-400">Interligne :</span>
+        <input id="input-line-height" type="number" min="0.9" max="2.0" step="0.05" value="1.2"
+          class="w-11 bg-transparent text-white font-semibold text-center focus:outline-none" />
+      </div>
+
+      <!-- Gras, Italique & Souligné (sur la sélection de texte dans l'étiquette) -->
+      <div class="flex items-center bg-gray-800 border border-gray-700 rounded-lg p-0.5">
+        <button id="btn-bold" type="button" onmousedown="event.preventDefault()"
+          title="Gras sur le texte sélectionné (Ctrl+B)"
+          class="px-2.5 py-1 rounded-md font-bold text-gray-200 hover:bg-gray-700 transition">
+          B
+        </button>
+        <button id="btn-italic" type="button" onmousedown="event.preventDefault()"
+          title="Italique sur le texte sélectionné (Ctrl+I)"
+          class="px-2.5 py-1 rounded-md italic font-serif text-gray-200 hover:bg-gray-700 transition">
+          I
+        </button>
+        <button id="btn-underline" type="button" onmousedown="event.preventDefault()"
+          title="Souligné sur le texte sélectionné (Ctrl+U)"
+          class="px-2.5 py-1 rounded-md underline text-gray-200 hover:bg-gray-700 transition">
+          U
+        </button>
+        <button id="btn-clear-format" type="button" onmousedown="event.preventDefault()"
+          title="Retirer le gras/italique/souligné de la sélection"
+          class="px-2 py-1 rounded-md text-gray-400 hover:text-white hover:bg-gray-700 transition text-[11px]">
+          Normal
+        </button>
+      </div>
+
+      <!-- Alignement Horizontal -->
+      <div class="flex items-center bg-gray-800 border border-gray-700 rounded-lg p-0.5" title="Alignement horizontal">
+        <button type="button" data-align-h="left" class="btn-align-h p-1.5 rounded-md text-gray-300 hover:bg-gray-700 transition" title="Aligner à gauche">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h10M4 18h14" /></svg>
+        </button>
+        <button type="button" data-align-h="center" class="btn-align-h p-1.5 rounded-md text-gray-300 hover:bg-gray-700 transition bg-gray-700 text-white" title="Centrer horizontalement">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M7 12h10M5 18h14" /></svg>
+        </button>
+        <button type="button" data-align-h="right" class="btn-align-h p-1.5 rounded-md text-gray-300 hover:bg-gray-700 transition" title="Aligner à droite">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M10 12h10M6 18h14" /></svg>
+        </button>
+      </div>
+
+      <!-- Alignement Vertical -->
+      <div class="flex items-center bg-gray-800 border border-gray-700 rounded-lg p-0.5" title="Alignement vertical">
+        <button type="button" data-align-v="flex-start" class="btn-align-v px-2 py-1 rounded-md text-gray-300 hover:bg-gray-700 transition" title="Aligner en haut">
+          Haut
+        </button>
+        <button type="button" data-align-v="center" class="btn-align-v px-2 py-1 rounded-md text-gray-300 hover:bg-gray-700 transition bg-gray-700 text-white" title="Centrer verticalement">
+          Milieu
+        </button>
+        <button type="button" data-align-v="flex-end" class="btn-align-v px-2 py-1 rounded-md text-gray-300 hover:bg-gray-700 transition" title="Aligner en bas">
+          Bas
+        </button>
+      </div>
+
+      <!-- Marge interne (Padding en mm) -->
+      <div class="flex items-center gap-1 bg-gray-800 border border-gray-700 rounded-lg px-2 py-1" title="Marge interne de l'étiquette (en mm)">
+        <span class="text-gray-400">Marge :</span>
+        <input id="input-padding" type="number" min="0.2" max="6" step="0.2" value="2"
+          class="w-10 bg-transparent text-white font-semibold text-center focus:outline-none" />
+        <span class="text-gray-400">mm</span>
+      </div>
+
+      <!-- Mode de collage -->
+      <label class="flex items-center gap-1.5 bg-gray-800 border border-gray-700 rounded-lg px-2.5 py-1.5 cursor-pointer select-none"
+        title="Nettoie automatiquement les styles web parasites lors d'un copier-coller tout en préservant les caractères japonais et les retours à la ligne">
+        <input id="checkbox-clean-paste" type="checkbox" checked class="rounded text-blue-500 focus:ring-0 bg-gray-900 border-gray-600" />
+        <span class="text-gray-300">Collage propre</span>
+      </label>
+
+      <!-- Traits de coupe & Zoom à droite -->
+      <div class="ml-auto flex items-center gap-2">
+        <select id="select-cutlines"
+          title="Affichage des repères de découpe à l'écran et à l'impression"
+          class="bg-gray-800 border border-gray-700 text-gray-200 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none">
+          <option value="dashed">Découpe : Pointillés</option>
+          <option value="solid">Découpe : Fins continus</option>
+          <option value="none">Découpe : Masqués</option>
+        </select>
+
+        <select id="select-zoom"
+          title="Zoom de prévisualisation (n'affecte pas la taille d'impression A4)"
+          class="bg-gray-800 border border-gray-700 text-gray-200 rounded-lg px-2 py-1.5 text-xs focus:outline-none">
+          <option value="0.5">50%</option>
+          <option value="0.75">75%</option>
+          <option value="1" selected>100%</option>
+          <option value="1.25">125%</option>
+          <option value="1.5">150%</option>
+          <option value="1.75">175%</option>
+          <option value="2">200%</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       MODALE DE SECOURS : MODE IMPRESSION / EXPORT PDF (IFRAME / BLOQUÉ)
+       ======================================================================== -->
+  <div id="print-fallback-modal" class="no-print fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#16181D] border border-gray-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-300 shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-base font-semibold text-white leading-snug">Mode Impression / Export PDF</h2>
+            <p id="print-fallback-reason" class="text-[11px] text-amber-200/90 mt-0.5">
+              L’ouverture automatique de la boîte d’impression peut être restreinte dans cet aperçu.
+            </p>
+          </div>
+        </div>
+        <button id="print-fallback-close" type="button" aria-label="Fermer"
+          class="text-gray-400 hover:text-white p-1 rounded-lg hover:bg-gray-800 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="print-fallback-summary" class="mb-3 px-3 py-2 rounded-lg bg-[#0E0E0E] border border-gray-800 text-[11px] text-blue-300">
+        Format actif : 50 × 20 mm (56 étiquettes)
+      </div>
+
+      <div class="bg-[#0E0E0E] border border-gray-800 rounded-xl p-3.5 mb-4 space-y-2 text-xs text-gray-300 leading-relaxed">
+        <p class="font-semibold text-white">Comment imprimer ou exporter en PDF :</p>
+        <ol class="list-decimal pl-4 space-y-1.5">
+          <li>
+            Cliquez sur <strong>« Ouvrir dans un nouvel onglet »</strong> si l’aperçu bloque l’impression, puis appuyez sur
+            <kbd class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-[11px] text-white">Ctrl+P</kbd>
+            (ou <kbd class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-[11px] text-white">Cmd+P</kbd>).
+          </li>
+          <li>Dans la fenêtre d’impression, choisissez <strong>Format : A4</strong> (210 × 297 mm).</li>
+          <li>Réglez <strong>Marges : Aucune</strong> (ou <em>Sans bordure</em>) et <strong>Échelle : 100 %</strong>.</li>
+          <li>Activez les <strong>graphiques d’arrière-plan</strong> si vous souhaitez imprimer les repères de découpe.</li>
+        </ol>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <button id="print-fallback-retry" type="button"
+          class="px-3.5 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-medium border border-gray-700 transition">
+          Réessayer window.print()
+        </button>
+        <a id="print-fallback-newtab-link" href="#" target="_blank" rel="noopener noreferrer"
+          class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-md shadow-blue-600/20 transition inline-flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          </svg>
+          Ouvrir dans un nouvel onglet
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       BANDEAU D'INFO / NOTIFICATION DISCRÈTE (MASQUÉ À L'IMPRESSION)
+       ======================================================================== -->
+  <div id="toast-banner" class="no-print fixed bottom-5 right-5 z-50 hidden transform transition-all duration-200">
+    <div class="bg-[#16181D] border border-gray-700 text-gray-100 px-4 py-2.5 rounded-xl shadow-2xl text-xs flex items-center gap-2.5">
+      <span id="toast-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="toast-message">Action effectuée</span>
+    </div>
+  </div>
+
+  <!-- MODALE DE CONFIRMATION PERSONNALISÉE -->
+  <div id="confirm-modal" class="no-print fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#16181D] border border-gray-700 rounded-2xl max-w-md w-full p-5 shadow-2xl">
+      <h2 id="confirm-title" class="text-base font-semibold text-white mb-2">Confirmation</h2>
+      <p id="confirm-text" class="text-xs text-gray-300 leading-relaxed mb-5"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirm-cancel" type="button" class="px-3.5 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-medium">
+          Annuler
+        </button>
+        <button id="confirm-ok" type="button" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">
+          Confirmer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE CONSEIL IMPRESSION SANS MARGES -->
+  <div id="print-help-modal" class="no-print fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#16181D] border border-gray-700 rounded-2xl max-w-md w-full p-5 shadow-2xl">
+      <div class="flex items-center gap-2.5 mb-3">
+        <div class="w-8 h-8 rounded-lg bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-blue-400">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <h2 class="text-base font-semibold text-white">Réglages d'impression A4 calibrée</h2>
+      </div>
+      <div id="print-modal-summary" class="mb-3 px-3 py-2 rounded-lg bg-[#0E0E0E] border border-gray-800 text-[11px] text-blue-300">
+        Format actif : 50 × 20 mm (56 étiquettes)
+      </div>
+      <ul class="text-xs text-gray-300 space-y-2 mb-5 list-disc pl-4 leading-relaxed">
+        <li><strong>Format de papier :</strong> A4 Portrait (210 × 297 mm)</li>
+        <li><strong>Marges :</strong> <span class="text-blue-400 font-semibold">Aucune</span> (ou Sans bordure)</li>
+        <li><strong>Mise à l'échelle :</strong> <span class="text-blue-400 font-semibold">100 %</span> (Taille réelle — décocher « Ajuster à la page »)</li>
+        <li><strong>Graphiques d'arrière-plan :</strong> Activé pour inclure les repères de découpe</li>
+      </ul>
+      <div class="flex justify-end gap-2">
+        <button id="print-modal-cancel" type="button" class="px-3.5 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-medium">
+          Fermer
+        </button>
+        <button id="print-modal-launch" type="button" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">
+          Lancer l'impression
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       ESPACE DE TRAVAIL : FEUILLE A4 (210mm x 297mm)
+       ======================================================================== -->
+  <main class="workspace-viewport">
+    <div class="zoom-wrapper" id="zoom-wrapper">
+      <section id="a4-sheet" class="a4-sheet cutlines-dashed" aria-label="Feuille A4 d'étiquettes">
+        <!-- Les étiquettes du template actif sont générées dynamiquement par JavaScript -->
+      </section>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * Studio Étiquettes A4 Multi-Formats
+     * 5 templates optimisés sur page A4 Portrait (210 × 297 mm) avec sauvegarde indépendante.
+     */
+    (function () {
+      const STORAGE_KEY = 'studio_etiquettes_a4_multiformat_v2';
+
+      // Définition exacte des 5 templates demandés (optimisés sur 210 × 297 mm)
+      const TEMPLATES = {
+        '50x20': {
+          id: '50x20',
+          name: '50 × 20 mm (5 × 2 cm)',
+          widthMm: 50,
+          heightMm: 20,
+          cols: 4,
+          rows: 14,
+          total: 56,
+          defaultFontSize: 9,
+          defaultLineHeight: 1.2,
+          defaultPadding: 2
+        },
+        '40x20': {
+          id: '40x20',
+          name: '40 × 20 mm (4 × 2 cm)',
+          widthMm: 40,
+          heightMm: 20,
+          cols: 5,
+          rows: 14,
+          total: 70,
+          defaultFontSize: 8.5,
+          defaultLineHeight: 1.2,
+          defaultPadding: 1.8
+        },
+        '35x20': {
+          id: '35x20',
+          name: '35 × 20 mm (3,5 × 2 cm)',
+          widthMm: 35,
+          heightMm: 20,
+          cols: 6,
+          rows: 14,
+          total: 84,
+          defaultFontSize: 8,
+          defaultLineHeight: 1.18,
+          defaultPadding: 1.5
+        },
+        '30x15': {
+          id: '30x15',
+          name: '30 × 15 mm (3 × 1,5 cm)',
+          widthMm: 30,
+          heightMm: 15,
+          cols: 7,
+          rows: 19,
+          total: 133,
+          defaultFontSize: 7,
+          defaultLineHeight: 1.15,
+          defaultPadding: 1.2
+        },
+        '23x10': {
+          id: '23x10',
+          name: '23 × 10 mm (2,3 × 1 cm)',
+          widthMm: 23,
+          heightMm: 10,
+          cols: 9,
+          rows: 29,
+          total: 261,
+          defaultFontSize: 6,
+          defaultLineHeight: 1.1,
+          defaultPadding: 0.8
+        }
+      };
+
+      function createDefaultStyleForTemplate(tpl) {
+        return {
+          fontFamily: "'Noto Sans JP', sans-serif",
+          fontSize: tpl.defaultFontSize,
+          lineHeight: tpl.defaultLineHeight,
+          textAlign: 'center',
+          verticalAlign: 'center',
+          padding: tpl.defaultPadding
+        };
+      }
+
+      function createEmptyLabelsForTemplate(tpl) {
+        const baseStyle = createDefaultStyleForTemplate(tpl);
+        return Array.from({ length: tpl.total }, () => ({
+          html: '',
+          style: { ...baseStyle }
+        }));
+      }
+
+      // État global multi-templates
+      let state = {
+        currentTemplateId: '50x20',
+        activeIndex: 0,
+        cutlines: 'dashed',
+        cleanPaste: true,
+        boards: {}
+      };
+
+      // Initialiser chaque plateau de template
+      Object.keys(TEMPLATES).forEach((tplId) => {
+        state.boards[tplId] = createEmptyLabelsForTemplate(TEMPLATES[tplId]);
+      });
+
+      // Références DOM
+      const sheetEl = document.getElementById('a4-sheet');
+      const selectTemplateEl = document.getElementById('select-template');
+      const activeBadgeEl = document.getElementById('active-label-badge');
+      const selectFontEl = document.getElementById('select-font');
+      const inputFontSizeEl = document.getElementById('input-font-size');
+      const inputLineHeightEl = document.getElementById('input-line-height');
+      const inputPaddingEl = document.getElementById('input-padding');
+      const selectCutlinesEl = document.getElementById('select-cutlines');
+      const selectZoomEl = document.getElementById('select-zoom');
+      const checkboxCleanPasteEl = document.getElementById('checkbox-clean-paste');
+
+      // ======================================================================
+      // CHARGEMENT & SAUVEGARDE INDÉPENDANTE PAR TEMPLATE (localStorage)
+      // ======================================================================
+      function loadState() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed) {
+              if (parsed.currentTemplateId && TEMPLATES[parsed.currentTemplateId]) {
+                state.currentTemplateId = parsed.currentTemplateId;
+              }
+              if (parsed.cutlines) state.cutlines = parsed.cutlines;
+              if (typeof parsed.cleanPaste === 'boolean') state.cleanPaste = parsed.cleanPaste;
+
+              if (parsed.boards && typeof parsed.boards === 'object') {
+                Object.keys(TEMPLATES).forEach((tplId) => {
+                  const tpl = TEMPLATES[tplId];
+                  const savedBoard = parsed.boards[tplId];
+                  const fallbackStyle = createDefaultStyleForTemplate(tpl);
+                  if (Array.isArray(savedBoard) && savedBoard.length === tpl.total) {
+                    state.boards[tplId] = savedBoard.map((item) => ({
+                      html: typeof item.html === 'string' ? item.html : '',
+                      style: { ...fallbackStyle, ...(item.style || {}) }
+                    }));
+                  }
+                });
+              }
+            }
+          }
+        } catch (err) {
+          console.warn('Impossible de charger la sauvegarde locale :', err);
+        }
+      }
+
+      let saveTimer = null;
+      function scheduleSave() {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+              currentTemplateId: state.currentTemplateId,
+              cutlines: state.cutlines,
+              cleanPaste: state.cleanPaste,
+              boards: state.boards
+            }));
+          } catch (err) {
+            console.warn('Erreur sauvegarde locale :', err);
+          }
+        }, 250);
+      }
+
+      function getCurrentTemplate() {
+        return TEMPLATES[state.currentTemplateId];
+      }
+
+      function getCurrentLabels() {
+        return state.boards[state.currentTemplateId];
+      }
+
+      // ======================================================================
+      // CALIBRAGE DES VARIABLES CSS SELON LE TEMPLATE ACTIF
+      // ======================================================================
+      function applyTemplateGeometry(tpl) {
+        const gridWidthMm = +(tpl.cols * tpl.widthMm).toFixed(2);
+        const gridHeightMm = +(tpl.rows * tpl.heightMm).toFixed(2);
+        const padLeftRightMm = +((210 - gridWidthMm) / 2).toFixed(2);
+        const padTopBottomMm = +((297 - gridHeightMm) / 2).toFixed(2);
+
+        const rootStyle = document.documentElement.style;
+        rootStyle.setProperty('--label-width', `${tpl.widthMm}mm`);
+        rootStyle.setProperty('--label-height', `${tpl.heightMm}mm`);
+        rootStyle.setProperty('--grid-cols', String(tpl.cols));
+        rootStyle.setProperty('--grid-rows', String(tpl.rows));
+        rootStyle.setProperty('--pad-left-right', `${padLeftRightMm}mm`);
+        rootStyle.setProperty('--pad-top-bottom', `${padTopBottomMm}mm`);
+
+        // Mettre à jour les cotes affichées dans la barre supérieure
+        document.getElementById('spec-grid').textContent = `${tpl.cols} col × ${tpl.rows} lig`;
+        document.getElementById('spec-total').textContent = `${tpl.total} étiquettes`;
+        document.getElementById('spec-dimensions').textContent = `Grille : ${gridWidthMm} × ${gridHeightMm} mm`;
+        document.getElementById('btn-duplicate-label').textContent = `Dupliquer #1 sur les ${tpl.total}`;
+        const summaryText = `Format actif : ${tpl.name} — ${tpl.cols} × ${tpl.rows} (${tpl.total} étiquettes, grille ${gridWidthMm} × ${gridHeightMm} mm)`;
+        document.getElementById('print-modal-summary').textContent = summaryText;
+        const fallbackSummaryEl = document.getElementById('print-fallback-summary');
+        if (fallbackSummaryEl) {
+          fallbackSummaryEl.textContent = summaryText;
+        }
+      }
+
+      // ======================================================================
+      // RENDU DE LA GRILLE A4 POUR LE TEMPLATE ACTIF
+      // ======================================================================
+      function renderGrid() {
+        const tpl = getCurrentTemplate();
+        const labels = getCurrentLabels();
+
+        if (state.activeIndex >= tpl.total) {
+          state.activeIndex = 0;
+        }
+
+        applyTemplateGeometry(tpl);
+
+        selectTemplateEl.value = tpl.id;
+        selectCutlinesEl.value = state.cutlines;
+        checkboxCleanPasteEl.checked = state.cleanPaste;
+
+        sheetEl.innerHTML = '';
+        sheetEl.className = `a4-sheet cutlines-${state.cutlines}`;
+
+        const fragment = document.createDocumentFragment();
+
+        labels.forEach((labelData, idx) => {
+          const cell = document.createElement('div');
+          cell.className = 'label-cell' + (idx === state.activeIndex ? ' is-active' : '');
+          cell.dataset.index = String(idx + 1);
+
+          // Numéro discret de l'étiquette
+          const badge = document.createElement('span');
+          badge.className = 'label-index';
+          badge.textContent = `#${idx + 1}`;
+          cell.appendChild(badge);
+
+          // Zone de texte riche éditable
+          const editor = document.createElement('div');
+          editor.className = 'label-editor';
+          editor.contentEditable = 'true';
+          editor.spellcheck = false;
+          editor.dataset.idx = String(idx);
+          editor.innerHTML = labelData.html;
+
+          applyStyleToDom(cell, editor, labelData.style);
+
+          // Sélection de l'étiquette au focus / clic
+          editor.addEventListener('focus', () => setActiveLabel(idx));
+          cell.addEventListener('mousedown', (e) => {
+            if (e.target === cell) {
+              e.preventDefault();
+              editor.focus();
+            }
+          });
+
+          // Sauvegarde à la saisie
+          editor.addEventListener('input', () => {
+            labels[idx].html = editor.innerHTML;
+            scheduleSave();
+          });
+
+          // Gestion intelligente du copier-coller (préserve le japonais et nettoie le HTML externe si activé)
+          editor.addEventListener('paste', (e) => {
+            if (!state.cleanPaste) return;
+            e.preventDefault();
+            const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+            document.execCommand('insertText', false, text);
+          });
+
+          editor.addEventListener('keyup', syncToolbarState);
+          editor.addEventListener('mouseup', syncToolbarState);
+
+          cell.appendChild(editor);
+          fragment.appendChild(cell);
+        });
+
+        sheetEl.appendChild(fragment);
+        setActiveLabel(state.activeIndex);
+      }
+
+      function applyStyleToDom(cell, editor, style) {
+        cell.style.justifyContent = style.verticalAlign || 'center';
+        cell.style.padding = `${style.padding}mm`;
+        editor.style.fontFamily = style.fontFamily;
+        editor.style.fontSize = `${style.fontSize}pt`;
+        editor.style.lineHeight = String(style.lineHeight || 1.2);
+        editor.style.textAlign = style.textAlign;
+      }
+
+      // ======================================================================
+      // GESTION DE L'ÉTIQUETTE ACTIVE & SYNCHRONISATION BARRE D'OUTILS
+      // ======================================================================
+      function setActiveLabel(idx) {
+        const labels = getCurrentLabels();
+        if (idx < 0 || idx >= labels.length) return;
+        state.activeIndex = idx;
+        activeBadgeEl.textContent = `#${idx + 1}`;
+
+        const cells = sheetEl.querySelectorAll('.label-cell');
+        cells.forEach((c, i) => {
+          c.classList.toggle('is-active', i === idx);
+        });
+
+        syncToolbarFromActiveLabel();
+      }
+
+      function syncToolbarFromActiveLabel() {
+        const labels = getCurrentLabels();
+        const current = labels[state.activeIndex];
+        if (!current) return;
+
+        selectFontEl.value = current.style.fontFamily;
+        inputFontSizeEl.value = current.style.fontSize;
+        inputLineHeightEl.value = current.style.lineHeight || 1.2;
+        inputPaddingEl.value = current.style.padding;
+
+        document.querySelectorAll('.btn-align-h').forEach((btn) => {
+          const isSelected = btn.dataset.alignH === current.style.textAlign;
+          btn.classList.toggle('bg-gray-700', isSelected);
+          btn.classList.toggle('text-white', isSelected);
+        });
+
+        document.querySelectorAll('.btn-align-v').forEach((btn) => {
+          const isSelected = btn.dataset.alignV === current.style.verticalAlign;
+          btn.classList.toggle('bg-gray-700', isSelected);
+          btn.classList.toggle('text-white', isSelected);
+        });
+
+        syncToolbarState();
+      }
+
+      function syncToolbarState() {
+        try {
+          const isBold = document.queryCommandState('bold');
+          const isItalic = document.queryCommandState('italic');
+          const isUnderline = document.queryCommandState('underline');
+
+          document.getElementById('btn-bold').classList.toggle('bg-blue-600', isBold);
+          document.getElementById('btn-bold').classList.toggle('text-white', isBold);
+
+          document.getElementById('btn-italic').classList.toggle('bg-blue-600', isItalic);
+          document.getElementById('btn-italic').classList.toggle('text-white', isItalic);
+
+          document.getElementById('btn-underline').classList.toggle('bg-blue-600', isUnderline);
+          document.getElementById('btn-underline').classList.toggle('text-white', isUnderline);
+        } catch (_) {
+          // Ignorer si aucune sélection active
+        }
+      }
+
+      function updateActiveLabelStyle(patch) {
+        const labels = getCurrentLabels();
+        const idx = state.activeIndex;
+        labels[idx].style = { ...labels[idx].style, ...patch };
+        const cell = sheetEl.children[idx];
+        const editor = cell.querySelector('.label-editor');
+        applyStyleToDom(cell, editor, labels[idx].style);
+        syncToolbarFromActiveLabel();
+        scheduleSave();
+      }
+
+      // ======================================================================
+      // CHANGEMENT DE TEMPLATE
+      // ======================================================================
+      selectTemplateEl.addEventListener('change', (e) => {
+        const newId = e.target.value;
+        if (!TEMPLATES[newId]) return;
+        state.currentTemplateId = newId;
+        state.activeIndex = 0;
+        renderGrid();
+        scheduleSave();
+        showToast(`Template ${TEMPLATES[newId].name} chargé`);
+      });
+
+      // ======================================================================
+      // ÉVÉNEMENTS DE MISE EN FORME TYPOGRAPHIQUE
+      // ======================================================================
+      selectFontEl.addEventListener('change', (e) => {
+        updateActiveLabelStyle({ fontFamily: e.target.value });
+      });
+
+      inputFontSizeEl.addEventListener('change', (e) => {
+        const val = Math.min(20, Math.max(4, parseFloat(e.target.value) || 8));
+        e.target.value = val;
+        updateActiveLabelStyle({ fontSize: val });
+      });
+
+      inputLineHeightEl.addEventListener('change', (e) => {
+        const val = Math.min(2.0, Math.max(0.9, parseFloat(e.target.value) || 1.2));
+        e.target.value = val;
+        updateActiveLabelStyle({ lineHeight: val });
+      });
+
+      inputPaddingEl.addEventListener('change', (e) => {
+        const val = Math.min(6, Math.max(0.2, parseFloat(e.target.value) || 1.5));
+        e.target.value = val;
+        updateActiveLabelStyle({ padding: val });
+      });
+
+      // Gras / Italique / Souligné / Normal
+      document.getElementById('btn-bold').addEventListener('click', () => {
+        focusActiveEditorIfNeeded();
+        document.execCommand('bold', false, null);
+        saveCurrentEditorHtml();
+        syncToolbarState();
+      });
+
+      document.getElementById('btn-italic').addEventListener('click', () => {
+        focusActiveEditorIfNeeded();
+        document.execCommand('italic', false, null);
+        saveCurrentEditorHtml();
+        syncToolbarState();
+      });
+
+      document.getElementById('btn-underline').addEventListener('click', () => {
+        focusActiveEditorIfNeeded();
+        document.execCommand('underline', false, null);
+        saveCurrentEditorHtml();
+        syncToolbarState();
+      });
+
+      document.getElementById('btn-clear-format').addEventListener('click', () => {
+        focusActiveEditorIfNeeded();
+        document.execCommand('removeFormat', false, null);
+        saveCurrentEditorHtml();
+        syncToolbarState();
+      });
+
+      function focusActiveEditorIfNeeded() {
+        const activeCell = sheetEl.children[state.activeIndex];
+        const editor = activeCell && activeCell.querySelector('.label-editor');
+        if (editor && document.activeElement !== editor) {
+          editor.focus();
+          const sel = window.getSelection();
+          if (sel && sel.isCollapsed) {
+            const range = document.createRange();
+            range.selectNodeContents(editor);
+            sel.removeAllRanges();
+            sel.addRange(range);
+          }
+        }
+      }
+
+      function saveCurrentEditorHtml() {
+        const labels = getCurrentLabels();
+        const idx = state.activeIndex;
+        const editor = sheetEl.children[idx].querySelector('.label-editor');
+        labels[idx].html = editor.innerHTML;
+        scheduleSave();
+      }
+
+      // Alignements
+      document.querySelectorAll('.btn-align-h').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          updateActiveLabelStyle({ textAlign: btn.dataset.alignH });
+        });
+      });
+
+      document.querySelectorAll('.btn-align-v').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          updateActiveLabelStyle({ verticalAlign: btn.dataset.alignV });
+        });
+      });
+
+      // Options globales
+      selectCutlinesEl.addEventListener('change', (e) => {
+        state.cutlines = e.target.value;
+        sheetEl.className = `a4-sheet cutlines-${state.cutlines}`;
+        scheduleSave();
+      });
+
+      selectZoomEl.addEventListener('change', (e) => {
+        document.documentElement.style.setProperty('--zoom-scale', e.target.value);
+      });
+
+      checkboxCleanPasteEl.addEventListener('change', (e) => {
+        state.cleanPaste = e.target.checked;
+        scheduleSave();
+      });
+
+      // ======================================================================
+      // ACTIONS DE LOT (DUPLIQUER #1, APPLIQUER STYLE, EFFACER, JSON)
+      // ======================================================================
+      document.getElementById('btn-duplicate-first').addEventListener('click', () => {
+        const tpl = getCurrentTemplate();
+        const labels = getCurrentLabels();
+        const first = labels[0];
+        const hasOtherContent = labels.slice(1).some((l) => l.html.trim() !== '');
+
+        const executeDuplicate = () => {
+          for (let i = 1; i < tpl.total; i++) {
+            labels[i] = {
+              html: first.html,
+              style: { ...first.style }
+            };
+          }
+          renderGrid();
+          scheduleSave();
+          showToast(`Étiquette #1 dupliquée sur les ${tpl.total} emplacements`);
+        };
+
+        if (hasOtherContent) {
+          openConfirm(
+            `Dupliquer l’étiquette #1 sur les ${tpl.total} emplacements ?`,
+            `Cette action remplacera le texte et le style des ${tpl.total - 1} autres étiquettes de ce template par ceux de l’étiquette #1.`,
+            executeDuplicate
+          );
+        } else {
+          executeDuplicate();
+        }
+      });
+
+      document.getElementById('btn-apply-style-all').addEventListener('click', () => {
+        const tpl = getCurrentTemplate();
+        const labels = getCurrentLabels();
+        const refStyle = { ...labels[state.activeIndex].style };
+        for (let i = 0; i < tpl.total; i++) {
+          labels[i].style = { ...refStyle };
+        }
+        renderGrid();
+        scheduleSave();
+        showToast(`Style de la case #${state.activeIndex + 1} appliqué aux ${tpl.total} étiquettes`);
+      });
+
+      document.getElementById('btn-clear-all').addEventListener('click', () => {
+        const tpl = getCurrentTemplate();
+        const labels = getCurrentLabels();
+        openConfirm(
+          `Effacer les ${tpl.total} étiquettes (${tpl.name}) ?`,
+          'Tout le texte de cette planche sera supprimé. Vos autres formats d’étiquettes ne seront pas affectés.',
+          () => {
+            labels.forEach((l) => { l.html = ''; });
+            renderGrid();
+            scheduleSave();
+            showToast('Planche effacée');
+          }
+        );
+      });
+
+      // Export JSON du template actif
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const tpl = getCurrentTemplate();
+        const labels = getCurrentLabels();
+        const dataStr = JSON.stringify({
+          app: 'Studio Etiquettes A4',
+          templateId: tpl.id,
+          templateName: tpl.name,
+          exportedAt: new Date().toISOString(),
+          cutlines: state.cutlines,
+          labels
+        }, null, 2);
+
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `etiquettes-a4-${tpl.id}-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`Planche ${tpl.id} sauvegardée (.json)`);
+      });
+
+      // Import JSON (bascule automatiquement sur le bon template si reconnu)
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!parsed || !Array.isArray(parsed.labels)) {
+              showToast('Fichier JSON invalide', true);
+              return;
+            }
+
+            // Détection du template par ID ou par nombre d'étiquettes
+            let targetTplId = parsed.templateId && TEMPLATES[parsed.templateId]
+              ? parsed.templateId
+              : Object.keys(TEMPLATES).find((id) => TEMPLATES[id].total === parsed.labels.length);
+
+            if (!targetTplId) {
+              showToast('Format de planche non reconnu dans ce fichier', true);
+              return;
+            }
+
+            const tpl = TEMPLATES[targetTplId];
+            const fallbackStyle = createDefaultStyleForTemplate(tpl);
+            state.currentTemplateId = targetTplId;
+            state.activeIndex = 0;
+            state.boards[targetTplId] = parsed.labels.map((item) => ({
+              html: typeof item.html === 'string' ? item.html : '',
+              style: { ...fallbackStyle, ...(item.style || {}) }
+            }));
+
+            if (parsed.cutlines) state.cutlines = parsed.cutlines;
+            renderGrid();
+            scheduleSave();
+            showToast(`Modèle ${tpl.name} chargé avec succès`);
+          } catch (_) {
+            showToast('Impossible de lire ce fichier JSON', true);
+          } finally {
+            e.target.value = '';
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // ======================================================================
+      // IMPRESSION / PDF & MODALES PERSONNALISÉES
+      // ======================================================================
+      let indexBeforePrint = null;
+      let currentPrintBlobUrl = null;
+      const printFallbackModal = document.getElementById('print-fallback-modal');
+      const printFallbackReasonEl = document.getElementById('print-fallback-reason');
+      const printFallbackNewTabLink = document.getElementById('print-fallback-newtab-link');
+
+      function prepareDocumentForPrint() {
+        indexBeforePrint = state.activeIndex;
+        if (document.activeElement && typeof document.activeElement.blur === 'function') {
+          document.activeElement.blur();
+        }
+        sheetEl.querySelectorAll('.label-cell.is-active').forEach((cell) => {
+          cell.classList.remove('is-active');
+        });
+      }
+
+      function restoreDocumentAfterPrint() {
+        const idxToRestore = typeof indexBeforePrint === 'number' ? indexBeforePrint : state.activeIndex;
+        const cells = sheetEl.querySelectorAll('.label-cell');
+        if (cells[idxToRestore]) {
+          cells[idxToRestore].classList.add('is-active');
+        }
+        indexBeforePrint = null;
+      }
+
+      window.addEventListener('beforeprint', prepareDocumentForPrint);
+      window.addEventListener('afterprint', restoreDocumentAfterPrint);
+
+      function isSandboxedIframeWithoutPrint() {
+        try {
+          if (window.self === window.top) return false;
+          const frameEl = window.frameElement;
+          if (frameEl && frameEl.hasAttribute('sandbox')) {
+            const sandboxTokens = (frameEl.getAttribute('sandbox') || '').toLowerCase().split(/\s+/).filter(Boolean);
+            if (!sandboxTokens.includes('allow-modals') && !sandboxTokens.includes('allow-print')) {
+              return true;
+            }
+          }
+          return false;
+        } catch (_) {
+          // Cross-origin iframe : impossible de lire frameElement, on laisse window.print() tenter
+          return false;
+        }
+      }
+
+      function buildPrintableDocumentBlobUrl() {
+        try {
+          // Synchroniser les valeurs HTML courantes de la grille avant de sérialiser le document
+          const labels = getCurrentLabels();
+          sheetEl.querySelectorAll('.label-editor').forEach((editor) => {
+            const idx = parseInt(editor.dataset.idx, 10);
+            if (!Number.isNaN(idx) && labels[idx]) {
+              labels[idx].html = editor.innerHTML;
+            }
+          });
+
+          const docClone = document.documentElement.cloneNode(true);
+          // Retirer les modales et scripts du clone d'impression propre
+          docClone.querySelectorAll('script').forEach((s) => s.remove());
+          const cloneFallbackModal = docClone.querySelector('#print-fallback-modal');
+          if (cloneFallbackModal) cloneFallbackModal.remove();
+          const cloneHelpModal = docClone.querySelector('#print-help-modal');
+          if (cloneHelpModal) cloneHelpModal.remove();
+          const cloneConfirmModal = docClone.querySelector('#confirm-modal');
+          if (cloneConfirmModal) cloneConfirmModal.remove();
+
+          // Injecter les variables CSS actives sur le clone
+          const tpl = getCurrentTemplate();
+          const gridWidthMm = +(tpl.cols * tpl.widthMm).toFixed(2);
+          const gridHeightMm = +(tpl.rows * tpl.heightMm).toFixed(2);
+          const padLeftRightMm = +((210 - gridWidthMm) / 2).toFixed(2);
+          const padTopBottomMm = +((297 - gridHeightMm) / 2).toFixed(2);
+          docClone.style.setProperty('--label-width', `${tpl.widthMm}mm`);
+          docClone.style.setProperty('--label-height', `${tpl.heightMm}mm`);
+          docClone.style.setProperty('--grid-cols', String(tpl.cols));
+          docClone.style.setProperty('--grid-rows', String(tpl.rows));
+          docClone.style.setProperty('--pad-left-right', `${padLeftRightMm}mm`);
+          docClone.style.setProperty('--pad-top-bottom', `${padTopBottomMm}mm`);
+          docClone.style.setProperty('--zoom-scale', '1');
+
+          const htmlContent = '<!DOCTYPE html>\n' + docClone.outerHTML;
+          const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+          if (currentPrintBlobUrl) {
+            URL.revokeObjectURL(currentPrintBlobUrl);
+          }
+          currentPrintBlobUrl = URL.createObjectURL(blob);
+          return currentPrintBlobUrl;
+        } catch (err) {
+          console.warn('Impossible de générer le Blob d’impression :', err);
+          return window.location.href || '#';
+        }
+      }
+
+      function openPrintFallbackModal(reasonMessage) {
+        if (!printFallbackModal) return;
+        if (reasonMessage && printFallbackReasonEl) {
+          printFallbackReasonEl.textContent = reasonMessage;
+        }
+        const targetUrl = buildPrintableDocumentBlobUrl();
+        if (printFallbackNewTabLink) {
+          printFallbackNewTabLink.href = targetUrl;
+        }
+        printFallbackModal.classList.remove('hidden');
+      }
+
+      function closePrintFallbackModal() {
+        if (printFallbackModal) {
+          printFallbackModal.classList.add('hidden');
+        }
+      }
+
+      function triggerNativePrint(options = {}) {
+        const fromFallbackRetry = Boolean(options.fromFallbackRetry);
+        prepareDocumentForPrint();
+
+        if (!fromFallbackRetry && isSandboxedIframeWithoutPrint()) {
+          restoreDocumentAfterPrint();
+          openPrintFallbackModal(
+            'L’aperçu s’exécute dans un cadre restreint (iframe sandboxé sans allow-modals / allow-print).'
+          );
+          return;
+        }
+
+        try {
+          if (typeof window.focus === 'function') {
+            window.focus();
+          }
+          window.print();
+        } catch (err) {
+          console.warn('window.print() a rencontré une restriction :', err);
+          restoreDocumentAfterPrint();
+          openPrintFallbackModal(
+            'L’appel à window.print() a été bloqué ou ignoré par le navigateur ou l’aperçu.'
+          );
+          return;
+        }
+
+        // Filet de sécurité : si le navigateur est dans un iframe et que rien ne s'est déclenché
+        // (par ex. afterprint jamais émis), proposer la modale de secours après un court délai
+        if (window.self !== window.top) {
+          let printEventObserved = false;
+          const onBefore = () => { printEventObserved = true; };
+          const onAfter = () => {
+            printEventObserved = true;
+            window.removeEventListener('beforeprint', onBefore);
+            window.removeEventListener('afterprint', onAfter);
+          };
+          window.addEventListener('beforeprint', onBefore, { once: true });
+          window.addEventListener('afterprint', onAfter, { once: true });
+
+          setTimeout(() => {
+            window.removeEventListener('beforeprint', onBefore);
+            window.removeEventListener('afterprint', onAfter);
+            if (!printEventObserved && document.visibilityState === 'visible') {
+              restoreDocumentAfterPrint();
+              openPrintFallbackModal(
+                'Si aucune fenêtre d’impression ne s’est ouverte, utilisez le bouton ci-dessous ou Ctrl+P / Cmd+P.'
+              );
+            }
+          }, 900);
+        }
+      }
+
+      const printHelpModal = document.getElementById('print-help-modal');
+      const btnPrintEl = document.getElementById('btn-print');
+      if (btnPrintEl) {
+        btnPrintEl.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          triggerNativePrint();
+        });
+      }
+
+      document.getElementById('print-fallback-close')?.addEventListener('click', closePrintFallbackModal);
+      document.getElementById('print-fallback-retry')?.addEventListener('click', () => {
+        closePrintFallbackModal();
+        triggerNativePrint({ fromFallbackRetry: true });
+      });
+      document.getElementById('print-fallback-newtab-link')?.addEventListener('click', (e) => {
+        const href = buildPrintableDocumentBlobUrl();
+        if (e.currentTarget) {
+          e.currentTarget.href = href;
+        }
+      });
+
+      document.getElementById('btn-print-guide').addEventListener('click', () => {
+        printHelpModal.classList.remove('hidden');
+      });
+      document.getElementById('print-modal-cancel').addEventListener('click', () => {
+        printHelpModal.classList.add('hidden');
+      });
+      document.getElementById('print-modal-launch').addEventListener('click', () => {
+        printHelpModal.classList.add('hidden');
+        triggerNativePrint();
+      });
+
+      const confirmModal = document.getElementById('confirm-modal');
+      let confirmCallback = null;
+
+      function openConfirm(title, text, onConfirm) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-text').textContent = text;
+        confirmCallback = onConfirm;
+        confirmModal.classList.remove('hidden');
+      }
+
+      document.getElementById('confirm-cancel').addEventListener('click', () => {
+        confirmModal.classList.add('hidden');
+        confirmCallback = null;
+      });
+
+      document.getElementById('confirm-ok').addEventListener('click', () => {
+        confirmModal.classList.add('hidden');
+        if (typeof confirmCallback === 'function') confirmCallback();
+        confirmCallback = null;
+      });
+
+      let toastTimeout = null;
+      function showToast(msg, isError = false) {
+        const banner = document.getElementById('toast-banner');
+        const dot = document.getElementById('toast-dot');
+        document.getElementById('toast-message').textContent = msg;
+        dot.className = `w-2 h-2 rounded-full ${isError ? 'bg-red-400' : 'bg-emerald-400'}`;
+        banner.classList.remove('hidden');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => banner.classList.add('hidden'), 2800);
+      }
+
+      // Initialisation
+      loadState();
+      renderGrid();
+    })();
+  </script>
+</body>
+</html>
