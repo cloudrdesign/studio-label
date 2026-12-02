@@ -17,9 +17,22 @@ fn home_dir() -> PathBuf {
 
 fn resources_dir() -> PathBuf {
     let exe = env::current_exe().expect("chemin de l'executable");
+    // .../Contents/MacOS/<binaire>
     exe.parent()
         .and_then(|p| p.parent())
         .map(|p| p.join("Resources"))
+        .unwrap_or_else(|| PathBuf::from("."))
+}
+
+/// Racine du disque image (ou dossier) contenant l'installeur et l'application.
+/// On remonte : Contents/MacOS -> Contents -> Installer.app -> racine.
+fn bundle_root() -> PathBuf {
+    let exe = env::current_exe().expect("chemin de l'executable");
+    exe.parent()
+        .and_then(|p| p.parent())
+        .and_then(|p| p.parent())
+        .and_then(|p| p.parent())
+        .map(|p| p.to_path_buf())
         .unwrap_or_else(|| PathBuf::from("."))
 }
 
@@ -52,12 +65,33 @@ fn copy_recursive(src: &Path, dest: &Path) -> bool {
 
 fn main() {
     let app_name = "Studio Label.app";
-    let source = resources_dir().join(app_name);
 
-    if !source.exists() {
-        eprintln!("Studio Label : application introuvable dans les ressources.");
-        return;
+    // Recherche de l'application : a cote de l'installeur (image disque),
+    // dans ses ressources, ou dans le dossier courant.
+    let mut source: Option<PathBuf> = None;
+    let mut candidates: Vec<PathBuf> = vec![
+        bundle_root().join(app_name),
+        resources_dir().join(app_name),
+        PathBuf::from(app_name),
+    ];
+    let current = env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    for dir in [current.clone(), current.join("macos")] {
+        candidates.push(dir.join(app_name));
     }
+    for candidate in candidates {
+        if candidate.is_dir() {
+            source = Some(candidate);
+            break;
+        }
+    }
+
+    let source = match source {
+        Some(s) => s,
+        None => {
+            eprintln!("Studio Label : application introuvable.");
+            return;
+        }
+    };
 
     // 1. Levee de la quarantaine sur l'application source
     clear_quarantine(&source);
