@@ -88,7 +88,7 @@ jobs:
         run: |
           set -e
           APP="src-tauri/target/release/bundle/macos/Studio Label.app"
-          DMG="src-tauri/target/release/bundle/dmg/Studio Label_1.0.0_aarch64.dmg"
+          DMG="src-tauri/target/release/bundle/dmg/Studio Label_1.0.dmg"
           STAGE="$(mktemp -d)"
           cp -R "$APP" "$STAGE/"
           ln -s /Applications "$STAGE/Applications"
