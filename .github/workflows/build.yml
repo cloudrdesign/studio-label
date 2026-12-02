@@ -13,9 +13,7 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            args: ""
           - os: macos-latest
-            args: ""
 
     runs-on: ${{ matrix.os }}
     steps:
@@ -32,7 +30,26 @@ jobs:
         run: npm ci
 
       - name: Build Tauri app
-        run: npm run tauri build ${{ matrix.args }}
+        run: npm run tauri build
+
+      # Signature locale (ad-hoc, gratuite) : obligatoire sur Apple Silicon,
+      # un binaire non signe est refuse par le noyau.
+      - name: Ad-hoc sign the macOS app
+        if: runner.os == 'macOS'
+        run: |
+          APP="src-tauri/target/release/bundle/macos/Studio Label.app"
+          codesign --force --sign - "$APP/Contents/MacOS/studio-label"
+          codesign --force --sign - "$APP"
+          codesign --verify --deep --strict "$APP" || true
+          echo "Signature ad-hoc appliquee."
+
+      - name: Re-create the DMG with the signed app
+        if: runner.os == 'macOS'
+        run: |
+          APP="src-tauri/target/release/bundle/macos/Studio Label.app"
+          DMG="src-tauri/target/release/bundle/dmg/Studio Label_1.0.0_aarch64.dmg"
+          rm -f "$DMG"
+          hdiutil create -volname "Studio Label" -srcfolder "$APP" -ov -format UDZO "$DMG"
 
       - name: Upload Windows artifact
         if: runner.os == 'Windows'
