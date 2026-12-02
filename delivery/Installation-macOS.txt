@@ -4,61 +4,49 @@ STUDIO LABEL v1.0 — INSTALLATION macOS
 Compatibilité : macOS Apple Silicon (arm64), macOS 11 ou supérieur.
 Aucun compte, aucun abonnement, aucun achat.
 
-L'application est deja signee : il n'y a rien a compiler ni a installer
-avec un outil externe.
+L'application est deja signee : rien a compiler, rien a installer avec un
+outil externe.
+
+
+INSTALLATION (a faire une fois)
+-------------------------------
+1. Ouvrez le fichier « Studio Label_1.0.0_aarch64.dmg ».
+2. Une fenetre s'ouvre avec l'icone « Studio Label » et un dossier
+   « Applications » a cote.
+3. Glissez l'icone « Studio Label » dans le dossier « Applications ».
+4. Double-cliquez sur « Studio Label » dans le dossier Applications.
+
+L'application est installee et s'ouvre dans sa propre fenetre : aucun
+navigateur, aucune console. Fermez la fenetre pour l'arreter.
+
+
+SI MACOS REFUSE D'OUVRIR L'APPLICATION
+--------------------------------------
+Ecran « Impossible d'ouvrir l'application ... Apple n'a pas pu confirmer
+que l'application ne contient pas de logiciels malveillant ».
+
+Ce message vient du controle de quarantaine : macOS marque tout fichier
+telecharge par un navigateur. Il n'existe pas pour les fichiers recus par
+AirDrop, cle USB ou partage reseau.
+
+Solution A (sans commande) :
+  Systeme > Confidentialite & securite > « Ouvrir quand meme » > Studio Label
+
+Solution B (une commande, Terminal : Cmd + Espace puis « Terminal ») :
+
+  xattr -dr com.apple.quarantine "/Applications/Studio Label.app" && open "/Applications/Studio Label.app"
+
+Si l'application a ete installee depuis le .dmg telecharge par navigateur,
+c'est la commande B qui leve definitivement le blocage.
 
 
 A QUOI SERT LA QUARANTAINE ?
 ----------------------------
-Quand un fichier est telecharge via un navigateur, macOS lui ajoute
-l'attribut « quarantaine ». Au premier lancement, macOS demande alors
-une validation manuelle. C'est l'unique obstacle restant.
-
-Cet obstacle n'existe PAS pour les fichiers recus par AirDrop, par cle
-USB, par partage reseau, ni telecharges avec curl/wget.
-
-
-METHODE 1 - AIRDROP OU CLE USB (aucune commande, recommended)
-------------------------------------------------------------
-1. Decompressez l'archive sur votre poste.
-2. Envoyez le dossier « Studio_Label_Tauri_macOS » au client par AirDrop,
-   une cle USB ou un partage reseau.
-3. Le client decompresse et double-clique sur « Studio Label.app » :
-   l'application s'ouvre, sans avertissement.
-
-
-METHODE 2 - UNE COMMANDE DANS LE TERMINAL (si telecharge par navigateur)
--------------------------------------------------------------------------
-1. Ouvrez le Terminal : touche Cmd + Espace, tapez « Terminal », Entree.
-2. Placez l'archive dans le dossier Downloads et decompressez-la.
-3. Collez cette commande puis Entree :
-
-   cd ~/Downloads && xattr -dr com.apple.quarantine Studio_Label_Tauri_macOS && open "Studio_Label_Tauri_macOS/Studio Label.app"
-
-   Adaptez le nom du dossier si vous l'avez renomme.
-4. L'application s'ouvre. Cette manipulation se fait une seule fois.
-
-
-METHODE 3 - SANS TERMINAL, PAR LES REGLEMENTS SYSTEME
-------------------------------------------------------
-Si le double-clic echoue :
-1. Ouvrez Systeme > Confidentialite & securite.
-2. Dans la section « Securite », un message propose « Ouvrir quand meme »
-   a cote de Studio Label : cliquez dessus, puis confirmez.
-3. Relancez l'application.
-
-Cette methode fonctionne pour l'application. (Elle ne fonctionne pas pour
-un script telecharge : c'est pourquoi aucun script n'est fourni.)
-
-
-INSTALLATION DEFINITIVE
------------------------
-Le fichier « Studio Label_1.0.0_aarch64.dmg » est fourni :
-ouvrez-le, glissez « Studio Label » dans le dossier Applications, puis
-lancez l'application.
-
-L'application s'ouvre dans sa propre fenetre : aucun navigateur, aucune
-console. Fermez la fenetre pour arreter l'application.
+macOS ajoute l'attribut « quarantaine » aux fichiers telecharges via un
+navigateur et bloque leur premier lancement en attente d'une validation.
+Une fois l'attribut leve (AirDrop, cle USB, partage reseau, commande xattr
+ou « Ouvrir quand meme »), l'application s'ouvre normalement, sans
+avertissement et sans manipulation ulterieure.
 
 
 DONNEES
