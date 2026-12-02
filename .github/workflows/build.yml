@@ -43,13 +43,20 @@ jobs:
           codesign --verify --deep --strict "$APP" || true
           echo "Signature ad-hoc appliquee."
 
-      - name: Re-create the DMG with the signed app
+      # Image disque avec le lien standard vers le dossier Applications
+      - name: Create the DMG with the signed app
         if: runner.os == 'macOS'
         run: |
+          set -e
           APP="src-tauri/target/release/bundle/macos/Studio Label.app"
           DMG="src-tauri/target/release/bundle/dmg/Studio Label_1.0.0_aarch64.dmg"
+          STAGE="$(mktemp -d)"
+          cp -R "$APP" "$STAGE/"
+          ln -s /Applications "$STAGE/Applications"
           rm -f "$DMG"
-          hdiutil create -volname "Studio Label" -srcfolder "$APP" -ov -format UDZO "$DMG"
+          hdiutil create -volname "Studio Label" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
+          rm -rf "$STAGE"
+          echo "DMG recree avec le lien Applications."
 
       - name: Upload Windows artifact
         if: runner.os == 'Windows'
