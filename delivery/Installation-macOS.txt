@@ -8,45 +8,37 @@ L'application est deja signee : rien a compiler, rien a installer avec un
 outil externe.
 
 
-INSTALLATION (a faire une fois)
--------------------------------
+INSTALLATION (une fois pour toutes)
+----------------------------------
 1. Ouvrez le fichier « Studio Label_1.0.0_aarch64.dmg ».
-2. Une fenetre s'ouvre avec l'icone « Studio Label » et un dossier
-   « Applications » a cote.
-3. Glissez l'icone « Studio Label » dans le dossier « Applications ».
-4. Double-cliquez sur « Studio Label » dans le dossier Applications.
+2. Dans la fenetre qui s'ouvre, double-cliquez sur « Installer Studio Label ».
+   Si macOS refuse, faites un clic droit dessus > « Ouvrir » > « Ouvrir ».
+3. L'installeur copie l'application dans le dossier Applications, leve la
+   quarantaine et lance Studio Label.
 
-L'application est installee et s'ouvre dans sa propre fenetre : aucun
-navigateur, aucune console. Fermez la fenetre pour l'arreter.
+C'est tout. Ensuite :
+  - double-clic sur « Studio Label » dans le dossier Applications,
+  - ou clic sur l'icone dans le Dock,
+  - ou Cmd + Espace puis tapez « Studio Label ».
+L'image disque n'a plus jamais besoin d etre ouverte.
 
-
-SI MACOS REFUSE D'OUVRIR L'APPLICATION
---------------------------------------
-Ecran « Impossible d'ouvrir l'application ... Apple n'a pas pu confirmer
-que l'application ne contient pas de logiciels malveillant ».
-
-Ce message vient du controle de quarantaine : macOS marque tout fichier
-telecharge par un navigateur. Il n'existe pas pour les fichiers recus par
-AirDrop, cle USB ou partage reseau.
-
-Solution A (sans commande) :
-  Systeme > Confidentialite & securite > « Ouvrir quand meme » > Studio Label
-
-Solution B (une commande, Terminal : Cmd + Espace puis « Terminal ») :
-
-  xattr -dr com.apple.quarantine "/Applications/Studio Label.app" && open "/Applications/Studio Label.app"
-
-Si l'application a ete installee depuis le .dmg telecharge par navigateur,
-c'est la commande B qui leve definitivement le blocage.
+Vous pouvez ejecter l'image disque (Cmd + E) apres l'installation.
 
 
-A QUOI SERT LA QUARANTAINE ?
-----------------------------
-macOS ajoute l'attribut « quarantaine » aux fichiers telecharges via un
-navigateur et bloque leur premier lancement en attente d'une validation.
-Une fois l'attribut leve (AirDrop, cle USB, partage reseau, commande xattr
-ou « Ouvrir quand meme »), l'application s'ouvre normalement, sans
-avertissement et sans manipulation ulterieure.
+INSTALLATION MANUELLE (alternative)
+-----------------------------------
+Glissez l'icone « Studio Label » de l'image disque vers le dossier
+« Applications », puis double-cliquez dessus.
+
+Si macOS affiche « Impossible d'ouvrir l'application ... Apple n'a pas pu
+confirmer que l'application ne contient pas de logiciels malveillant » :
+  - soit Systeme > Confidentialite & securite > « Ouvrir quand meme »,
+  - soit dans le Terminal (Cmd + Espace, « Terminal ») :
+
+      xattr -dr com.apple.quarantine "/Applications/Studio Label.app"
+
+Dans tous les cas, une fois l'application installee et validee, elle
+s'ouvre normalement a chaque fois, sans manipulation.
 
 
 DONNEES

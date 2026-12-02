@@ -54,7 +54,7 @@ jobs:
           BUNDLE="src-tauri/target/release/bundle/macos/Installer Studio Label.app"
           rm -rf "$BUNDLE"
           mkdir -p "$BUNDLE/Contents/MacOS" "$BUNDLE/Contents/Resources"
-          cp "installer/target/release/Studio Label Installer" "$BUNDLE/Contents/MacOS/Studio Label Installer"
+          cp "installer/target/release/studio-label-installer" "$BUNDLE/Contents/MacOS/Studio Label Installer"
           chmod +x "$BUNDLE/Contents/MacOS/Studio Label Installer"
           cp -R "$APP" "$BUNDLE/Contents/Resources/Studio Label.app"
           cp src-tauri/icons/icon.icns "$BUNDLE/Contents/Resources/icon.icns"
