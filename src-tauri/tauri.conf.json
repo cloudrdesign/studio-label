@@ -39,6 +39,15 @@
     "shortDescription": "Éditeur d'étiquettes A4 multi-formats",
     "longDescription": "Studio Label crée, sauvegarde, exporte et imprime des planches d'étiquettes A4 dans cinq formats, avec support des caractères japonais.",
     "homepage": "https://www.studiordesign.fr",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    },
     "macOS": {
       "minimumSystemVersion": "11.0",
       "hardenedRuntime": false

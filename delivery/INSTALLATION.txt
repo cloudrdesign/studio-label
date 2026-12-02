@@ -1,0 +1,63 @@
+STUDIO LABEL v1.0 — SCRIPTS D'INSTALLATION
+==========================================
+
+Deux scripts sont fournis, un par systeme. Ils ne demandent aucun compte
+et ne necessitent aucun outil externe.
+
+
+WINDOWS
+-------
+Fichier : « Installer-Studio-Label.cmd »
+
+1. Placez le script dans le meme dossier que « Studio Label_1.0.0_x64-setup.exe ».
+2. Double-cliquez sur le script.
+3. L'installation se fait silencieusement, puis Studio Label se lance.
+
+Installation manuelle possible : double-clic sur « Studio Label_1.0.0_x64-setup.exe ».
+
+
+macOS
+-----
+Fichier : « Installer-Studio-Label.command »
+
+Attention : macOS refuse d'ouvrir un script telecharge par le navigateur
+(seule option proposee : « mettre a la corbeille »). Deux solutions :
+
+A. Ouvrir le Terminal puis lancer le script
+   1. Cmd + Espace, tapez « Terminal », Entree.
+   2. Placez l'archive dans le dossier Downloads et decompressez-la.
+   3. Dans le Terminal, tapez :
+
+        bash ~/Downloads/Installer-Studio-Label.command
+
+   ou, si le dossier a un autre nom :
+
+        cd ~/Downloads/Studio_Label_Tauri_macOS && bash ./Installer-Studio-Label.command
+
+   Le script installe l'application dans le dossier Applications, leve la
+   quarantaine et la lance.
+
+B. Utiliser l'installeur graphique fourni dans le .dmg
+   1. Ouvrez « Studio Label_1.0.0_aarch64.dmg ».
+   2. Double-cliquez sur « Installer Studio Label ».
+      Si macOS refuse, clic droit > « Ouvrir » > « Ouvrir ».
+   3. L'application est installee dans Applications et lancee.
+
+Dans les deux cas, une fois l'installation faite, le client ouvre
+simplement « Studio Label » : depuis le dossier Applications, depuis le
+Dock (glissez-y l'icone) ou avec Cmd + Espace. L'image disque n'a plus
+besoin d'etre ouverte.
+
+
+RESOLUTION DE PROBLEMES
+-----------------------
+« Impossible d'ouvrir l'application ... Apple n'a pas pu confirmer que
+l'application ne contient pas de logiciels malveillant »
+
+Ce message vient du controle de quarantaine de macOS, qui s'applique aux
+fichiers telecharges via un navigateur. Le script le leve automatiquement.
+S'il subsiste, ouvrez le Terminal et lancez :
+
+  xattr -dr com.apple.quarantine "/Applications/Studio Label.app"
+
+ou : Systeme > Confidentialite & securite > « Ouvrir quand meme ».
