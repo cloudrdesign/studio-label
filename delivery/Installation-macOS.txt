@@ -1,0 +1,73 @@
+STUDIO LABEL v1.0 — INSTALLATION macOS (TAURI)
+================================================
+
+Compatibilité : macOS Apple Silicon (arm64), macOS 11 ou supérieur.
+Aucune inscription, aucun compte developpeur et aucun achat ne sont
+necessaires : l'application est deja signee localement (signature ad-hoc)
+lors de sa compilation.
+
+
+A QUOI SERT LA QUARANTAINE ?
+----------------------------
+macOS marque automatiquement les fichiers telecharges via le navigateur
+(attribut com.apple.quarantine) et bloque ensuite leur ouverture en
+demandant une validation manuelle. C'est ce controle qui produit le
+message « Apple n'a pas pu confirmer que l'application ne contient pas de
+logiciels malveillant ».
+
+Ce controle ne s'applique PAS aux fichiers recus par AirDrop, par cle USB,
+par partage reseau, ni telecharges avec curl/wget depuis un Terminal.
+L'application est deja signee : il suffit donc qu'elle arrive par un canal
+non navigateur, et elle s'ouvre normalement.
+
+
+METHODE 1 - AIRDROP OU CLE USB (le plus simple, aucune commande)
+------------------------------------------------------------------
+1. Decompressez l'archive sur votre poste.
+2. Envoyez le dossier « Studio_Label_Tauri_macOS » au client via AirDrop,
+   une cle USB ou un partage reseau.
+3. Le client decompresse et double-clique sur « Studio Label.app » :
+   l'application s'ouvre, sans aucun avertissement.
+
+
+METHODE 2 - TELECHARGER AVEC LE TERMINAL (une seule commande)
+--------------------------------------------------------------
+1. Ouvrez le Terminal : Cmd + Espace, tapez « Terminal », Entree.
+2. Collez cette commande (adaptez l'URL) :
+
+   curl -L -o Studio_Label.zip "URL_DE_TELECHARGEMENT" && unzip Studio_Label.zip && open "Studio_Label_Tauri_macOS/Studio Label.app"
+
+   curl n'applique pas la quarantaine : l'application s'ouvre directement.
+
+
+METHODE 3 - TELECHARGEMENT CLASSIQUE + UNE COMMANDE (securise)
+----------------------------------------------------------------
+Si le fichier a ete telecharge via le navigateur (quarantaine active) :
+1. Decompressez l'archive.
+2. Terminal (Cmd + Espace, « Terminal », Entree), puis collez :
+
+   cd ~/Downloads && xattr -dr com.apple.quarantine Studio_Label_Tauri_macOS && open "Studio_Label_Tauri_macOS/Studio Label.app"
+
+   Adaptez le nom du dossier si necessaire.
+
+
+METHODE 4 - SANS TERMINAL, VIA LES REGLEMENTS
+--------------------------------------------
+Systeme > Confidentialite & securite > « Ouvrir quand meme » > Studio Label.
+Selon la version de macOS, cette methode peut suffire ou non.
+
+
+ASTUCE
+------
+Le fichier .dmg fourni permet de copier l'application dans /Applications :
+ouvrez-le, glissez « Studio Label » dans le dossier Applications, puis
+lancez-la (une seule manipulation de quarantaine apres la copie).
+
+L'application s'ouvre dans sa propre fenetre : aucun navigateur, aucune
+console. Fermez la fenetre pour arreter l'application.
+
+
+DONNEES
+-------
+Les planches sont stockees par l'application (dossier de donnees systeme).
+Pour les transferer : exporter en JSON puis recharger via « Charger ».
