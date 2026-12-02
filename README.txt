@@ -35,11 +35,24 @@ workflow fourni). Sur un Mac avec Xcode (gratuit) et Rust :
   npm run tauri build
 
 Résultat : bundle .app et .dmg dans src-tauri/target/release/bundle/.
+La CI applique une signature ad-hoc gratuite au bundle (obligatoire sur
+Apple Silicon, où un binaire non signé est refusé par le système).
 
-Si macOS affiche « développeur non identifié », appliquer gratuitement :
+INSTALLATION COTE CLIENT macOS
+------------------------------
+L'application est deja signee. Le seul obstacle restant est l'attribut
+de quarantaine pose par macOS sur les fichiers telecharges par navigateur.
+Il n'existe pas pour les fichiers recus par AirDrop, cle USB, partage
+reseau, ni telecharges avec curl/wget.
 
-  codesign --force --deep --sign - "Studio Label.app"
-  xattr -d com.apple.quarantine "Studio Label.app"
+Si le fichier vient d'un navigateur, une seule commande suffit :
+
+  cd ~/Downloads && xattr -dr com.apple.quarantine Studio_Label_Tauri_macOS && open "Studio_Label_Tauri_macOS/Studio Label.app"
+
+ou : Systeme > Confidentialite & securite > « Ouvrir quand meme ».
+
+Aucun script d'installation n'est fourni : macOS refuse d'ouvrir un
+script telecharge (seule option : «移到 a la corbeille »).
 
 DONNEES
 -------

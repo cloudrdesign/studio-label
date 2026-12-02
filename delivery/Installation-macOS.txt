@@ -1,67 +1,61 @@
-STUDIO LABEL v1.0 — INSTALLATION macOS (TAURI)
-================================================
+STUDIO LABEL v1.0 — INSTALLATION macOS
+======================================
 
 Compatibilité : macOS Apple Silicon (arm64), macOS 11 ou supérieur.
-Aucune inscription, aucun compte developpeur et aucun achat ne sont
-necessaires : l'application est deja signee localement (signature ad-hoc)
-lors de sa compilation.
+Aucun compte, aucun abonnement, aucun achat.
+
+L'application est deja signee : il n'y a rien a compiler ni a installer
+avec un outil externe.
 
 
 A QUOI SERT LA QUARANTAINE ?
 ----------------------------
-macOS marque automatiquement les fichiers telecharges via le navigateur
-(attribut com.apple.quarantine) et bloque ensuite leur ouverture en
-demandant une validation manuelle. C'est ce controle qui produit le
-message « Apple n'a pas pu confirmer que l'application ne contient pas de
-logiciels malveillant ».
+Quand un fichier est telecharge via un navigateur, macOS lui ajoute
+l'attribut « quarantaine ». Au premier lancement, macOS demande alors
+une validation manuelle. C'est l'unique obstacle restant.
 
-Ce controle ne s'applique PAS aux fichiers recus par AirDrop, par cle USB,
-par partage reseau, ni telecharges avec curl/wget depuis un Terminal.
-L'application est deja signee : il suffit donc qu'elle arrive par un canal
-non navigateur, et elle s'ouvre normalement.
+Cet obstacle n'existe PAS pour les fichiers recus par AirDrop, par cle
+USB, par partage reseau, ni telecharges avec curl/wget.
 
 
-METHODE 1 - AIRDROP OU CLE USB (le plus simple, aucune commande)
-------------------------------------------------------------------
+METHODE 1 - AIRDROP OU CLE USB (aucune commande, recommended)
+------------------------------------------------------------
 1. Decompressez l'archive sur votre poste.
-2. Envoyez le dossier « Studio_Label_Tauri_macOS » au client via AirDrop,
+2. Envoyez le dossier « Studio_Label_Tauri_macOS » au client par AirDrop,
    une cle USB ou un partage reseau.
 3. Le client decompresse et double-clique sur « Studio Label.app » :
-   l'application s'ouvre, sans aucun avertissement.
+   l'application s'ouvre, sans avertissement.
 
 
-METHODE 2 - TELECHARGER AVEC LE TERMINAL (une seule commande)
---------------------------------------------------------------
-1. Ouvrez le Terminal : Cmd + Espace, tapez « Terminal », Entree.
-2. Collez cette commande (adaptez l'URL) :
-
-   curl -L -o Studio_Label.zip "URL_DE_TELECHARGEMENT" && unzip Studio_Label.zip && open "Studio_Label_Tauri_macOS/Studio Label.app"
-
-   curl n'applique pas la quarantaine : l'application s'ouvre directement.
-
-
-METHODE 3 - TELECHARGEMENT CLASSIQUE + UNE COMMANDE (securise)
-----------------------------------------------------------------
-Si le fichier a ete telecharge via le navigateur (quarantaine active) :
-1. Decompressez l'archive.
-2. Terminal (Cmd + Espace, « Terminal », Entree), puis collez :
+METHODE 2 - UNE COMMANDE DANS LE TERMINAL (si telecharge par navigateur)
+-------------------------------------------------------------------------
+1. Ouvrez le Terminal : touche Cmd + Espace, tapez « Terminal », Entree.
+2. Placez l'archive dans le dossier Downloads et decompressez-la.
+3. Collez cette commande puis Entree :
 
    cd ~/Downloads && xattr -dr com.apple.quarantine Studio_Label_Tauri_macOS && open "Studio_Label_Tauri_macOS/Studio Label.app"
 
-   Adaptez le nom du dossier si necessaire.
+   Adaptez le nom du dossier si vous l'avez renomme.
+4. L'application s'ouvre. Cette manipulation se fait une seule fois.
 
 
-METHODE 4 - SANS TERMINAL, VIA LES REGLEMENTS
---------------------------------------------
-Systeme > Confidentialite & securite > « Ouvrir quand meme » > Studio Label.
-Selon la version de macOS, cette methode peut suffire ou non.
+METHODE 3 - SANS TERMINAL, PAR LES REGLEMENTS SYSTEME
+------------------------------------------------------
+Si le double-clic echoue :
+1. Ouvrez Systeme > Confidentialite & securite.
+2. Dans la section « Securite », un message propose « Ouvrir quand meme »
+   a cote de Studio Label : cliquez dessus, puis confirmez.
+3. Relancez l'application.
+
+Cette methode fonctionne pour l'application. (Elle ne fonctionne pas pour
+un script telecharge : c'est pourquoi aucun script n'est fourni.)
 
 
-ASTUCE
-------
-Le fichier .dmg fourni permet de copier l'application dans /Applications :
+INSTALLATION DEFINITIVE
+-----------------------
+Le fichier « Studio Label_1.0.0_aarch64.dmg » est fourni :
 ouvrez-le, glissez « Studio Label » dans le dossier Applications, puis
-lancez-la (une seule manipulation de quarantaine apres la copie).
+lancez l'application.
 
 L'application s'ouvre dans sa propre fenetre : aucun navigateur, aucune
 console. Fermez la fenetre pour arreter l'application.
