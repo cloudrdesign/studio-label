@@ -254,7 +254,7 @@ h2('Ligne 1 - Format et actions');
 bullet('Format : choix du modele d etiquettes.');
 bullet('Dupliquer #1 : copie l etiquette 1 sur toute la planche.');
 bullet('Style → Toutes : applique le style de la cellule active a toutes les etiquettes, sans modifier le texte.');
-bullet('Sauvegarder / Charger : export et import d une planche au format .json.');
+bullet('Sauvegarder / Charger : export (boite « Enregistrer sous ») et import d une planche au format .json.');
 bullet('Effacer : vide le texte du format courant, avec confirmation.');
 bullet('Exporter PDF / JPEG / Imprimer : production de la planche.');
 bullet('? : aide integrée, version et contacts.');
@@ -288,7 +288,7 @@ bullet('JPEG : image de la planche avec les mêmes reperes.');
 bullet('Imprimer : seule la planche A4 est imprimee, sans l interface ni le cadre de selection.');
 bullet('Dans la boite d impression : Format A4, Echelle 100 % (jamais « Ajuster a la page »), Marges : Aucune.');
 bullet('Fichiers nommes etiquettes-a4-<format>-sans-marge-<date>.pdf / .jpg, ou -marge-<N>mm- si une marge est active.');
-bullet('Sauvegarder telecharge la planche complete ; Charger la restaure apres confirmation.');
+bullet('Sauvegarder ouvre la boite « Enregistrer sous » et ecrit la planche complete au format .json ; Charger la restaure apres confirmation.');
 
 // --- 7. Aide / support ---
 h1('7. Aide et support');
